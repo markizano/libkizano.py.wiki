@@ -211,6 +211,30 @@ $ jira_tool download KIZANO-1 --name run.log -o latest.log
 
 An unknown `--name` exits `1` and lists the attachment names.
 
+## set-avatar
+
+`jira_tool set-avatar --user-id ACCOUNT_ID --image FILE`
+
+Sets an account's avatar, such as a service account's, which Atlassian doesn't let you change in
+the UI.
+
+> **Unsupported endpoint.** Atlassian has no supported way to change a service account's avatar
+> ([JRACLOUD-97763](https://jira.atlassian.com/browse/JRACLOUD-97763)). This command calls the
+> internal Atlassian Administration endpoint from
+> [AX-278](https://jira.atlassian.com/browse/AX-278), which Atlassian doesn't document and may
+> change or remove without notice.
+
+- `ATLASSIAN_ADMIN_TOKEN` must hold an organization admin API key, created in Atlassian
+  Administration under Settings > API keys. The command needs none of the Jira variables.
+- `--user-id` is the account ID shown when you open the account in Atlassian Administration, for
+  example `712020:<uuid>`.
+- `--image` is a PNG, JPEG or GIF file.
+
+~~~console
+$ jira_tool set-avatar --user-id 712020:3f1c9d1e-6a2b-4f0e-9c7d-1b2a3c4d5e6f --image agent.png
+{"user_id": "712020:3f1c9d1e-6a2b-4f0e-9c7d-1b2a3c4d5e6f", "image": "agent.png"}
+~~~
+
 ## Python
 
 The same code is importable:
