@@ -15,10 +15,76 @@ Requires Python 3.12 or later.
 
 | Variable | Value |
 |---|---|
-| `ATLASSIAN_BASE_URL` | Your site, for example `https://example.atlassian.net` |
-| `ATLASSIAN_EMAIL` | The account's email address |
+| `ATLASSIAN_BASE_URL` | `https://api.atlassian.com/ex/jira/<cloudId>` for a scoped token |
+| `ATLASSIAN_EMAIL` | The token owner's email address |
 | `ATLASSIAN_API_KEY` | An API token for that account |
 | `LOG_LEVEL` | Optional. The stderr log level; defaults to `WARNING` |
+
+## API token
+
+Create the token at <https://id.atlassian.com/manage-profile/security/api-tokens> with
+**Create API token with scopes**, choose the Jira app, and give it the scopes below.
+
+A scoped token only works through Atlassian's API gateway. Set `ATLASSIAN_BASE_URL` to
+`https://api.atlassian.com/ex/jira/<cloudId>`; the same token sent to
+`https://<site>.atlassian.net` fails with HTTP 401 or 404. To find the cloud ID, open
+`https://<site>.atlassian.net/_edge/tenant_info`. An unscoped token (**Create API token**) still
+uses `https://<site>.atlassian.net` as the base URL.
+
+Scopes limit what the token can call. The account still needs the Jira project permissions for
+each command: Browse projects, Add comments, Create attachments, and Transition issues.
+
+### Classic scopes
+
+`read:jira-work` and `write:jira-work` cover every command.
+
+### Granular scopes
+
+Atlassian marks the granular scopes as beta. For a token that runs every command, grant all 25:
+
+~~~text
+read:attachment:jira
+read:avatar:jira
+read:comment.property:jira
+read:comment:jira
+read:field-configuration:jira
+read:field.default-value:jira
+read:field.option:jira
+read:field:jira
+read:group:jira
+read:issue-details:jira
+read:issue-meta:jira
+read:issue-security-level:jira
+read:issue.changelog:jira
+read:issue.transition:jira
+read:issue.vote:jira
+read:issue:jira
+read:project-category:jira
+read:project-role:jira
+read:project:jira
+read:status:jira
+read:user:jira
+write:attachment:jira
+write:comment:jira
+write:issue.property:jira
+write:issue:jira
+~~~
+
+Each command needs only some of them. "Issue read" below means `read:issue:jira`,
+`read:issue-meta:jira`, `read:issue-security-level:jira`, `read:issue.vote:jira`,
+`read:issue.changelog:jira`, `read:status:jira`, `read:user:jira`, `read:avatar:jira`, and
+`read:field-configuration:jira`.
+
+- `get`: every `read:` scope in the list except `read:attachment:jira` and
+  `read:issue.transition:jira`.
+- `transition`: issue read, plus `read:issue.transition:jira`, `write:issue:jira`, and
+  `write:issue.property:jira`.
+- `comment`: `read:comment:jira`, `read:comment.property:jira`, `read:group:jira`,
+  `read:project:jira`, `read:project-role:jira`, `read:user:jira`, `read:avatar:jira`, and
+  `write:comment:jira`.
+- `attach`: `read:user:jira`, `read:avatar:jira`, `read:attachment:jira`, and
+  `write:attachment:jira`.
+- `download`: issue read, plus `read:attachment:jira`.
 
 ## Output and exit codes
 
