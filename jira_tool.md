@@ -15,7 +15,8 @@ Requires Python 3.12 or later.
 
 | Variable | Value |
 |---|---|
-| `ATLASSIAN_BASE_URL` | `https://api.atlassian.com/ex/jira/<cloudId>` for a scoped token |
+| `ATLASSIAN_API_URL` | `https://api.atlassian.com/ex/jira/<cloudId>` for a scoped token |
+| `ATLASSIAN_BASE_URL` | `https://<site>.atlassian.com` for links |
 | `ATLASSIAN_EMAIL` | The token owner's email address |
 | `ATLASSIAN_API_KEY` | An API token for that account |
 | `LOG_LEVEL` | Optional. The stderr log level; defaults to `WARNING` |
@@ -25,7 +26,7 @@ Requires Python 3.12 or later.
 Create the token at <https://id.atlassian.com/manage-profile/security/api-tokens> with
 **Create API token with scopes**, choose the Jira app, and give it the scopes below.
 
-A scoped token only works through Atlassian's API gateway. Set `ATLASSIAN_BASE_URL` to
+A scoped token only works through Atlassian's API gateway. Set `ATLASSIAN_API_URL` to
 `https://api.atlassian.com/ex/jira/<cloudId>`; the same token sent to
 `https://<site>.atlassian.net` fails with HTTP 401 or 404. To find the cloud ID, open
 `https://<site>.atlassian.net/_edge/tenant_info`. An unscoped token (**Create API token**) still
