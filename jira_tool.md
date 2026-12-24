@@ -13,24 +13,72 @@ Requires Python 3.12 or later.
 
 ## Configuration
 
+`jira_tool` reads the `atlassian` section of `config.yml` through the library's `getConfig()`. Two
+files can hold it, and values in the second override the first:
+
+1. `/etc/kizano/config.yml`
+2. `~/.config/kizano/config.yml`
+
+~~~yaml
+atlassian:
+  email: <account email>
+  base_url: https://<site>.atlassian.net/
+  api_url: https://api.atlassian.com/ex/jira/<cloudId>
+  api_key: <API token>
+  admin_token: <admin API key>
+~~~
+
+| Key | Value |
+|---|---|
+| `api_url` | Where the REST API answers. See [API token](#api-token) for which address to use |
+| `email` | The token owner's email address |
+| `api_key` | An API token for that account |
+| `admin_token` | An organization admin API key. Only [set-avatar](#set-avatar) reads it |
+| `base_url` | The site address, for links. `jira_tool` doesn't read it |
+
+The file holds credentials. Make the user that runs `jira_tool` its owner, and restrict it:
+
+~~~bash
+chmod 0600 ~/.config/kizano/config.yml
+~~~
+
+If a key is missing, `jira_tool` exits `2` and names the key and the files it checked. If a file
+exists but can't be read or parsed, stderr says why without showing the file's content.
+
+### Environment variables
+
 | Variable | Value |
 |---|---|
-| `ATLASSIAN_API_URL` | `https://api.atlassian.com/ex/jira/<cloudId>` for a scoped token |
-| `ATLASSIAN_BASE_URL` | `https://<site>.atlassian.com` for links |
-| `ATLASSIAN_EMAIL` | The token owner's email address |
-| `ATLASSIAN_API_KEY` | An API token for that account |
+| `KIZANO_PROJECT` | Optional. The config directory's name; defaults to `kizano` |
 | `LOG_LEVEL` | Optional. The stderr log level; defaults to `WARNING` |
+
+Set `KIZANO_PROJECT` to give a service its own config. For example,
+`KIZANO_PROJECT=kizano-agent-runner` reads `/etc/kizano-agent-runner/config.yml` and
+`~/.config/kizano-agent-runner/config.yml`. Use a plain directory name, and don't set it to an empty
+value.
+
+### Upgrade from 1.2.0
+
+Version 1.3.0 stopped reading the `ATLASSIAN_*` environment variables. Move each value to
+`config.yml`:
+
+| 1.2.0 variable | 1.3.0 key |
+|---|---|
+| `ATLASSIAN_API_URL` | `atlassian.api_url` |
+| `ATLASSIAN_EMAIL` | `atlassian.email` |
+| `ATLASSIAN_API_KEY` | `atlassian.api_key` |
+| `ATLASSIAN_ADMIN_TOKEN` | `atlassian.admin_token` |
 
 ## API token
 
 Create the token at <https://id.atlassian.com/manage-profile/security/api-tokens> with
 **Create API token with scopes**, choose the Jira app, and give it the scopes below.
 
-A scoped token only works through Atlassian's API gateway. Set `ATLASSIAN_API_URL` to
+A scoped token only works through Atlassian's API gateway. Set `api_url` to
 `https://api.atlassian.com/ex/jira/<cloudId>`; the same token sent to
 `https://<site>.atlassian.net` fails with HTTP 401 or 404. To find the cloud ID, open
 `https://<site>.atlassian.net/_edge/tenant_info`. An unscoped token (**Create API token**) still
-uses `https://<site>.atlassian.net` as the base URL.
+uses `https://<site>.atlassian.net` as `api_url`.
 
 Scopes limit what the token can call. The account still needs the Jira project permissions for
 each command: Browse projects, Add comments, Create attachments, and Transition issues.
@@ -96,7 +144,7 @@ and Jira's error messages. Credentials and request headers never appear in them.
 |---|---|
 | `0` | Success |
 | `1` | Jira returned an error, or the command couldn't do what you asked |
-| `2` | Bad arguments or missing environment variables |
+| `2` | Bad arguments or missing configuration |
 
 ## get
 
@@ -225,8 +273,8 @@ the UI.
 > [AX-278](https://jira.atlassian.com/browse/AX-278), which Atlassian doesn't document and may
 > change or remove without notice.
 
-- `ATLASSIAN_ADMIN_TOKEN` must hold an organization admin API key, created in Atlassian
-  Administration under Settings > API keys. The command needs none of the Jira variables.
+- `atlassian.admin_token` in `config.yml` must hold an organization admin API key, created in
+  Atlassian Administration under Settings > API keys. The command needs none of the other keys.
 - `--user-id` is the account ID shown when you open the account in Atlassian Administration, for
   example `712020:<uuid>`.
 - `--image` is a PNG, JPEG or GIF file.
@@ -241,9 +289,9 @@ $ jira_tool set-avatar --user-id 712020:3f1c9d1e-6a2b-4f0e-9c7d-1b2a3c4d5e6f --i
 The same code is importable:
 
 ~~~python
-from kizano.tickets import JiraClient, TicketSummary, credentials_from_env, get_ticket_summary
+from kizano.tickets import JiraClient, TicketSummary, credentials_from_config, get_ticket_summary
 
-client: JiraClient = JiraClient(credentials_from_env())
+client: JiraClient = JiraClient(credentials_from_config())
 ticket: TicketSummary = get_ticket_summary(client, 'KIZANO-1')
 ~~~
 
